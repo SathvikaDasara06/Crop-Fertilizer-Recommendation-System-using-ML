@@ -1,0 +1,133 @@
+app:
+  name: "AgroSense AI — Crop & Fertilizer Recommendation System"
+  version: "2.0.0"
+  description: "Production ML platform for precision crop selection and soil-nutrient fertilizer recommendations."
+  log_level: "INFO"
+
+paths:
+  crop_dataset: "dataset/Crop_recommendation.csv"
+  fertilizer_dataset: "dataset/Fertilizer Prediction.csv"
+  artifacts_dir: "artifacts"
+  crop_model: "artifacts/crop_pipeline.joblib"
+  fertilizer_model: "artifacts/fertilizer_pipeline.joblib"
+  metadata_file: "artifacts/model_metadata.json"
+
+training:
+  random_state: 42
+  test_size: 0.2
+  cv_folds: 5
+  top_k_predictions: 5
+  crop_models:
+    random_forest:
+      n_estimators: 200
+      max_depth: null
+      min_samples_split: 2
+      min_samples_leaf: 1
+    extra_trees:
+      n_estimators: 200
+      max_depth: null
+    gradient_boosting:
+      n_estimators: 100
+      learning_rate: 0.1
+      max_depth: 3
+    decision_tree:
+      max_depth: null
+  fertilizer_models:
+    decision_tree:
+      max_depth: null
+      criterion: "gini"
+    random_forest:
+      n_estimators: 200
+      max_depth: null
+    logistic_regression:
+      max_iter: 1000
+      C: 5.0
+    gradient_boosting:
+      n_estimators: 100
+      learning_rate: 0.1
+
+features:
+  crop:
+    numeric: ["N", "P", "K", "temperature", "humidity", "ph", "rainfall"]
+    target: "label"
+    bounds:
+      N: { min: 0.0, max: 300.0, default: 90.0, unit: "kg/ha", label: "Nitrogen (N)" }
+      P: { min: 0.0, max: 300.0, default: 42.0, unit: "kg/ha", label: "Phosphorus (P)" }
+      K: { min: 0.0, max: 300.0, default: 43.0, unit: "kg/ha", label: "Potassium (K)" }
+      temperature: { min: -10.0, max: 60.0, default: 20.9, unit: "°C", label: "Temperature" }
+      humidity: { min: 0.0, max: 100.0, default: 82.0, unit: "%", label: "Relative Humidity" }
+      ph: { min: 0.0, max: 14.0, default: 6.5, unit: "pH", label: "Soil pH" }
+      rainfall: { min: 0.0, max: 1000.0, default: 202.9, unit: "mm", label: "Rainfall" }
+  fertilizer:
+    numeric: ["Temperature", "Humidity", "Moisture", "Nitrogen", "Potassium", "Phosphorous"]
+    categorical: ["Soil Type", "Crop Type"]
+    target: "Fertilizer Name"
+    soil_types: ["Black", "Clayey", "Loamy", "Red", "Sandy"]
+    crop_types: ["Barley", "Cotton", "Ground Nuts", "Maize", "Millets", "Oil seeds", "Paddy", "Pulses", "Sugarcane", "Tobacco", "Wheat"]
+    bounds:
+      Temperature: { min: -10.0, max: 60.0, default: 26.0, unit: "°C", label: "Temperature" }
+      Humidity: { min: 0.0, max: 100.0, default: 52.0, unit: "%", label: "Relative Humidity" }
+      Moisture: { min: 0.0, max: 100.0, default: 38.0, unit: "%", label: "Soil Moisture" }
+      Nitrogen: { min: 0.0, max: 300.0, default: 37.0, unit: "kg/ha", label: "Nitrogen (N)" }
+      Potassium: { min: 0.0, max: 300.0, default: 0.0, unit: "kg/ha", label: "Potassium (K)" }
+      Phosphorous: { min: 0.0, max: 300.0, default: 0.0, unit: "kg/ha", label: "Phosphorus (P)" }
+
+crop_to_fertilizer_crop_map:
+  rice: "Paddy"
+  maize: "Maize"
+  cotton: "Cotton"
+  lentil: "Pulses"
+  blackgram: "Pulses"
+  mungbean: "Pulses"
+  mothbeans: "Pulses"
+  pigeonpeas: "Pulses"
+  kidneybeans: "Pulses"
+  chickpea: "Pulses"
+  jute: "Oil seeds"
+  coffee: "Sugarcane"
+  coconut: "Oil seeds"
+  papaya: "Sugarcane"
+  orange: "Sugarcane"
+  apple: "Sugarcane"
+  muskmelon: "Oil seeds"
+  watermelon: "Oil seeds"
+  grapes: "Sugarcane"
+  mango: "Sugarcane"
+  banana: "Sugarcane"
+  pomegranate: "Sugarcane"
+
+samples:
+  crop:
+    - id: "monsoon_rice"
+      name: "Monsoon Paddy (Rice)"
+      description: "High rainfall, warm humid delta conditions with balanced NPK."
+      values: { N: 90, P: 42, K: 43, temperature: 20.9, humidity: 82.0, ph: 6.5, rainfall: 202.9 }
+    - id: "highland_coffee"
+      name: "Highland Coffee Estate"
+      description: "Nitrogen-rich acidic soil with steady tropical rainfall."
+      values: { N: 107, P: 34, K: 32, temperature: 26.8, humidity: 66.4, ph: 6.8, rainfall: 177.8 }
+    - id: "semi_arid_chickpea"
+      name: "Semi-Arid Chickpea"
+      description: "Moderate NPK, lower humidity, alkaline-neutral loam."
+      values: { N: 40, P: 72, K: 77, temperature: 17.0, humidity: 17.0, ph: 7.5, rainfall: 88.5 }
+    - id: "temperate_apple"
+      name: "Temperate Orchard (Apple)"
+      description: "Cool climate with high phosphorus and potassium."
+      values: { N: 24, P: 128, K: 196, temperature: 22.8, humidity: 90.7, ph: 5.9, rainfall: 112.5 }
+  fertilizer:
+    - id: "urea_maize"
+      name: "Nitrogen-Heavy Maize (Urea)"
+      description: "Sandy soil, high nitrogen, low P/K."
+      values: { Temperature: 26, Humidity: 52, Moisture: 38, "Soil Type": "Sandy", "Crop Type": "Maize", Nitrogen: 37, Potassium: 0, Phosphorous: 0 }
+    - id: "dap_sugarcane"
+      name: "Phosphorus-Rich Sugarcane (DAP)"
+      description: "Loamy soil with high phosphorus and moderate nitrogen."
+      values: { Temperature: 29, Humidity: 52, Moisture: 45, "Soil Type": "Loamy", "Crop Type": "Sugarcane", Nitrogen: 12, Potassium: 0, Phosphorous: 36 }
+    - id: "npk_cotton"
+      name: "Balanced Cotton Blend (14-35-14)"
+      description: "Black cotton soil requiring balanced NPK."
+      values: { Temperature: 34, Humidity: 65, Moisture: 62, "Soil Type": "Black", "Crop Type": "Cotton", Nitrogen: 7, Potassium: 9, Phosphorous: 30 }
+    - id: "tobacco_28_28"
+      name: "Red Soil Tobacco (28-28)"
+      description: "Red soil with balanced N and P demand."
+      values: { Temperature: 32, Humidity: 62, Moisture: 34, "Soil Type": "Red", "Crop Type": "Tobacco", Nitrogen: 22, Potassium: 0, Phosphorous: 20 }

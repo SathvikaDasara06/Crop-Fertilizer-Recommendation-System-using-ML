@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgroSense AI — Crop &amp; Fertilizer Intelligence</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+            <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+          </svg>
+        </div>
+        <div>
+          <span class="brand-title">AgroSense AI</span>
+          <span class="brand-sub">Precision Crop &amp; Fertilizer Engine</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div id="health-pill" class="status-pill status-loading" title="Backend ML Pipeline Status">
+          <span class="status-dot"></span>
+          <span id="health-text">Connecting...</span>
+        </div>
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle color theme" title="Toggle Dark/Light Mode">
+          <svg id="theme-icon-sun" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <svg id="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-shell">
+    <section class="hero-strip">
+      <div>
+        <h1>Agronomic Decision Intelligence</h1>
+        <p class="hero-desc">
+          Production ML pipelines trained with stratified cross-validation to recommend optimal crops across 22 varieties and targeted NPK fertilizers across 7 formulations.
+        </p>
+      </div>
+      <div class="hero-kpis" id="hero-kpis">
+        <div class="kpi-chip">
+          <span class="kpi-label">Crop CV Acc</span>
+          <strong class="kpi-value" id="kpi-crop-acc">—</strong>
+        </div>
+        <div class="kpi-chip">
+          <span class="kpi-label">Fertilizer CV Acc</span>
+          <strong class="kpi-value" id="kpi-fert-acc">—</strong>
+        </div>
+        <div class="kpi-chip">
+          <span class="kpi-label">Latency</span>
+          <strong class="kpi-value" id="kpi-latency">Singleton</strong>
+        </div>
+      </div>
+    </section>
+
+    <nav class="mode-tabs" role="tablist" aria-label="Prediction Modes">
+      <button class="tab-btn active" role="tab" aria-selected="true" data-tab="crop">
+        <span class="tab-dot"></span>Crop Recommendation
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="fertilizer">
+        <span class="tab-dot"></span>Fertilizer Recommendation
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="combined">
+        <span class="tab-dot"></span>Combined Pipeline
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="batch">
+        <span class="tab-dot"></span>Batch CSV &amp; Telemetry
+      </button>
+    </nav>
+
+    <div id="error-banner" class="error-banner hidden" role="alert">
+      <div class="error-banner-content">
+        <strong>Validation / Inference Error:</strong>
+        <span id="error-message"></span>
+      </div>
+      <button id="error-close" type="button" class="error-close" aria-label="Dismiss error">&times;</button>
+    </div>
+
+    <!-- TAB 1: CROP RECOMMENDATION -->
+    <section id="panel-crop" class="tab-panel active">
+      <div class="workspace-grid">
+        <div class="card form-card">
+          <div class="card-header">
+            <div>
+              <h2>Soil &amp; Climate Parameters</h2>
+              <p class="card-sub">Adjust NPK nutrients, soil pH, and climate sliders or load a preset.</p>
+            </div>
+          </div>
+
+          <div class="presets-bar">
+            <span class="presets-label">Presets:</span>
+            <div id="crop-presets" class="presets-list"></div>
+          </div>
+
+          <form id="crop-form" novalidate>
+            <div class="inputs-grid">
+              <div class="field-group" data-field="N">
+                <div class="field-top">
+                  <label for="crop-N">Nitrogen (N)</label>
+                  <span class="unit-badge">kg/ha</span>
+                </div>
+                <div class="slider-row">
+                  <input type="range" id="crop-N-range" min="0" max="300" step="1" value="90" />
+                  <input type="number" id="crop-N" name="N" min="0" max="300" step="0.1" value="90" required />
+                </div>
+                <span class="range-hint">Range: 0 – 300 kg/ha</span>
+              </div>
+
+              <div class="field-group" data-field="P">
+                <div class="field-top">
+                  <label for="crop-P">Phosphorus (P)</label>
+                  <span class="unit-badge">kg/ha</span>
+                </div>
+                <div class="slider-row">
+                  <input type="range" id="crop-P-range" min="0" max="300" step="1" value="42" />
+                  <input type="number" id="crop-P" name="P" min="0" max="300" step="0.1" value="42" required />
+                </div>
+                <span class="range-hint">Range: 0 – 300 kg/ha</span>
+              </div>
+
+              <div class="field-group" data-field="K">
+                <div class="field-top">
+                  <label for="crop-K">Potassium (K)</label>
+                  <span class="unit-badge">kg/ha</span>
+                </div>
+                <div class="slider-row">
+                  <input type="range" id="crop-K-range" min="0" max="300" step="1" value="43" />
+                  <input type="number" id="crop-K" name="K" min="0" max="300" step="0.1" value="43" required />
+                </div>
+                <span class="range-hint">Range: 0 – 300 kg/ha</span>
+              </div>
+
+              <div class="field-group" data-field="temperature">
+                <div class="field-top">
+                  <label for="crop-temperature">Temperature</label>
+                  <span class="unit-badge">°C</span>
+                </div>
+                <div class="slider-row">
+                  <input type="range" id="crop-temperature-range" min="-10" max="60" step="0.1" value="20.9" />
+                  <input type="number" id="crop-temperature" name="temperature" min="-10" max="60" step="0.1" value="20.9" required />
+                </div>
+                <span class="range-hint">Range: -10 – 60 °C</span>
+              </div>
+
+              <div class="field-group" data-field="humidity">
+                <div class="field-top">
+                  <label for="crop-humidity">Relative Humidity</label>
+                  <span class="unit-badge">%</span>
+                </div>
+                <div class="slider-row">
+                  <input type="range" id="crop-humidity-range" min="0" max="100" step="0.1" value="82" />
+                  <input type="number" id="crop-humidity" name="humidity" min="0" max="100" step="0.1" value="82" required />
+                </div>
+                <span class="range-hint">Range: 0 – 100 %</span>
+              </div>
+
+              <div class="field-group" data-field="ph">
+                <div class="field-top">
+                  <label for="crop-ph">Soil pH</label>
+                  <span class="unit-badge">pH</span>
+                </div>
+                <div class="slider-row">
+                  <input type="range" id="crop-ph-range" min="0" max="14" step="0.1" value="6.5" />
+                  <input type="number" id="crop-ph" name="ph" min="0" max="14" step="0.1" value="6.5" required />
+                </div>
+                <span class="range-hint">Range: 0 – 14 pH</span>
+              </div>
+
+              <div class="field-group field-span-2" data-field="rainfall">
+                <div class="field-top">
+                  <label for="crop-rainfall">Rainfall</label>
+                  <span class="unit-badge">mm</span>
+                </div>
+                <div class="slider-row">
+                  <input type="range" id="crop-rainfall-range" min="0" max="1000" step="0.5" value="202.9" />
+                  <input type="number" id="crop-rainfall" name="rainfall" min="0" max="1000" step="0.1" value="202.9" required />
+                </div>
+                <span class="range-hint">Range: 0 – 1000 mm</span>
+              </div>
+            </div>
+
+            <div class="form-footer">
+              <button type="submit" class="btn-primary" id="crop-submit-btn">
+                <span class="btn-spinner hidden"></span>
+                <span class="btn-text">Predict Optimal Crop</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card result-card" id="crop-result-card">
+          <div class="empty-state" id="crop-empty-state">
+            <div class="empty-icon">🌾</div>
+            <h3>Ready for Crop Inference</h3>
+            <p>Adjust soil &amp; climate parameters or choose a preset and click <strong>Predict Optimal Crop</strong> to view top-5 probabilities and agronomic diagnostics.</p>
+          </div>
+          <div id="crop-result-content" class="hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: FERTILIZER RECOMMENDATION -->
+    <section id="panel-fertilizer" class="tab-panel">
+      <div class="workspace-grid">
+        <div class="card form-card">
+          <div class="card-header">
+            <div>
+              <h2>Soil, Crop &amp; Nutrient Profile</h2>
+              <p class="card-sub">Specify soil type, target crop, moisture, and current nutrient readings.</p>
+            </div>
+          </div>
+
+          <div class="presets-bar">
+            <span class="presets-label">Presets:</span>
+            <div id="fert-presets" class="presets-list"></div>
+          </div>
+
+          <form id="fert-form" novalidate>
+            <div class="inputs-grid">
+              <div class="field-group">
+                <div class="field-top">
+                  <label for="fert-soil">Soil Type</label>
+                  <span class="unit-badge">Category</span>
+                </div>
+                <select id="fert-soil" name="Soil Type" required></select>
+              </div>
+
+              <div class="field-group">
+                <div class="field-top">
+                  <label for="fert-crop">Crop Type</label>
+                  <span class="unit-badge">Category</span>
+                </div>
+                <select id="fert-crop" name="Crop Type" required></select>
+              </div>
+
+              <div class="field-group">
+                <div class="field-top">
+                  <label for="fert-Temperature">Temperature</label>
+                  <span class="unit-badge">°C</span>
+                </div>
+                <div class="slider-row">
+                  <input type="range" id="fert-Temperature-range" min="-10" max="60" step="0.5" value="26" />
+                  <input type="number" id="fert-Temperature" name="Temperature" min="-10" max="60" step="0.1" value="26" required />
+                </div>
+              </div>
+
+              <div class="field-group">
+                <div class="field-top">
+                  <label for="fert-Humidity">Humidity</label>
+                  <span class="unit-badge">%</span>
+                </div>
+                <div class="slider-row">
+                  <input type="range" id="fert-Humidity-range" min="0" max="100" step="0.5" value="52" />
+                  <input type="number" id="fert-Humidity" name="Humidity" min="0" max="100" step="0.1" value="52" required />
+                </div>
+              </div>
+
+              <div class="field-group">
+                <div class="field-top">
+                  <label for="fert-Moisture">Soil Moisture</label>
+                  <span class="unit-badge">%</span>
+                </div>
+                <div class="slider-row">
+                  <input type="range" id="fert-Moisture-range" min="0" max="100" step="0.5" value="38" />
+                  <input type="number" id="fert-Moisture" name="Moisture" min="0" max="100" step="0.1" value="38" required />
+                </div>
+              </div>
+
+              <div class="field-group">
+                <div class="field-top">
+                  <label for="fert-Nitrogen">Nitrogen (N)</label>
+                  <span class="unit-badge">kg/ha</span>
+                </div>
+                <div class="slider-row">
+                  <input type="range" id="fert-Nitrogen-range" min="0" max="300" step="1" value="37" />
+                  <input type="number" id="fert-Nitrogen" name="Nitrogen" min="0" max="300" step="0.1" value="37" required />
+                </div>
+              </div>
+
+              <div class="field-group">
+                <div class="field-top">
+                  <label for="fert-Phosphorous">Phosphorus (P)</label>
+                  <span class="unit-badge">kg/ha</span>
+                </div>
+                <div class="slider-row">
+                  <input type="range" id="fert-Phosphorous-range" min="0" max="300" step="1" value="0" />
+                  <input type="number" id="fert-Phosphorous" name="Phosphorous" min="0" max="300" step="0.1" value="0" required />
+                </div>
+              </div>
+
+              <div class="field-group">
+                <div class="field-top">
+                  <label for="fert-Potassium">Potassium (K)</label>
+                  <span class="unit-badge">kg/ha</span>
+                </div>
+                <div class="slider-row">
+                  <input type="range" id="fert-Potassium-range" min="0" max="300" step="1" value="0" />
+                  <input type="number" id="fert-Potassium" name="Potassium" min="0" max="300" step="0.1" value="0" required />
+                </div>
+              </div>
+            </div>
+
+            <div class="form-footer">
+              <button type="submit" class="btn-primary" id="fert-submit-btn">
+                <span class="btn-spinner hidden"></span>
+                <span class="btn-text">Recommend Fertilizer</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card result-card" id="fert-result-card">
+          <div class="empty-state" id="fert-empty-state">
+            <div class="empty-icon">🧪</div>
+            <h3>Ready for Fertilizer Inference</h3>
+            <p>Select soil &amp; crop conditions to receive a tailored fertilizer blend recommendation, chemical formulation, and application guidance.</p>
+          </div>
+          <div id="fert-result-content" class="hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: COMBINED PIPELINE -->
+    <section id="panel-combined" class="tab-panel">
+      <div class="workspace-grid">
+        <div class="card form-card">
+          <div class="card-header">
+            <div>
+              <h2>End-to-End Field Advisor</h2>
+              <p class="card-sub">Chains Stage 1 (Crop Selection) into Stage 2 (Fertilizer Matching) in one call.</p>
+            </div>
+          </div>
+
+          <form id="combined-form" novalidate>
+            <div class="inputs-grid">
+              <div class="field-group">
+                <div class="field-top"><label for="comb-N">Nitrogen (N)</label><span class="unit-badge">kg/ha</span></div>
+                <input type="number" id="comb-N" name="N" min="0" max="300" step="0.1" value="90" required />
+              </div>
+              <div class="field-group">
+                <div class="field-top"><label for="comb-P">Phosphorus (P)</label><span class="unit-badge">kg/ha</span></div>
+                <input type="number" id="comb-P" name="P" min="0" max="300" step="0.1" value="42" required />
+              </div>
+              <div class="field-group">
+                <div class="field-top"><label for="comb-K">Potassium (K)</label><span class="unit-badge">kg/ha</span></div>
+                <input type="number" id="comb-K" name="K" min="0" max="300" step="0.1" value="43" required />
+              </div>
+              <div class="field-group">
+                <div class="field-top"><label for="comb-temperature">Temperature</label><span class="unit-badge">°C</span></div>
+                <input type="number" id="comb-temperature" name="temperature" min="-10" max="60" step="0.1" value="25" required />
+              </div>
+              <div class="field-group">
+                <div class="field-top"><label for="comb-humidity">Humidity</label><span class="unit-badge">%</span></div>
+                <input type="number" id="comb-humidity" name="humidity" min="0" max="100" step="0.1" value="80" required />
+              </div>
+              <div class="field-group">
+                <div class="field-top"><label for="comb-ph">Soil pH</label><span class="unit-badge">pH</span></div>
+                <input type="number" id="comb-ph" name="ph" min="0" max="14" step="0.1" value="6.5" required />
+              </div>
+              <div class="field-group">
+                <div class="field-top"><label for="comb-rainfall">Rainfall</label><span class="unit-badge">mm</span></div>
+                <input type="number" id="comb-rainfall" name="rainfall" min="0" max="1000" step="0.1" value="200" required />
+              </div>
+              <div class="field-group">
+                <div class="field-top"><label for="comb-moisture">Soil Moisture</label><span class="unit-badge">%</span></div>
+                <input type="number" id="comb-moisture" name="moisture" min="0" max="100" step="0.1" value="45" required />
+              </div>
+              <div class="field-group">
+                <div class="field-top"><label for="comb-soil">Soil Type</label><span class="unit-badge">Category</span></div>
+                <select id="comb-soil" name="soil_type" required></select>
+              </div>
+              <div class="field-group">
+                <div class="field-top"><label for="comb-override">Crop Override (Optional)</label><span class="unit-badge">Auto</span></div>
+                <select id="comb-override" name="fertilizer_crop_override">
+                  <option value="">Auto-map from predicted crop</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-footer">
+              <button type="submit" class="btn-primary" id="combined-submit-btn">
+                <span class="btn-spinner hidden"></span>
+                <span class="btn-text">Run Combined Recommendation</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card result-card">
+          <div class="empty-state" id="combined-empty-state">
+            <div class="empty-icon">⚡</div>
+            <h3>Dual-Model Pipeline Ready</h3>
+            <p>Predicts the most suitable crop first, automatically maps it to the fertilizer ontology, and generates a synchronized fertilizer prescription.</p>
+          </div>
+          <div id="combined-result-content" class="hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: BATCH CSV & TELEMETRY -->
+    <section id="panel-batch" class="tab-panel">
+      <div class="workspace-grid">
+        <div class="card form-card">
+          <div class="card-header">
+            <div>
+              <h2>Batch CSV Inference</h2>
+              <p class="card-sub">Drag and drop a CSV file (up to 500 rows) for bulk soil/fertilizer scoring.</p>
+            </div>
+          </div>
+
+          <div class="batch-controls">
+            <div class="field-group">
+              <div class="field-top"><label for="batch-mode">Pipeline Mode</label></div>
+              <select id="batch-mode">
+                <option value="crop">Crop Recommendation (N, P, K, temperature, humidity, ph, rainfall)</option>
+                <option value="fertilizer">Fertilizer Recommendation (Temperature, Humidity, Moisture, Soil Type, Crop Type, Nitrogen, Potassium, Phosphorous)</option>
+              </select>
+            </div>
+            <button type="button" id="download-sample-csv" class="btn-secondary">Download Sample CSV</button>
+          </div>
+
+          <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Upload CSV file">
+            <input type="file" id="batch-file-input" accept=".csv" class="hidden" />
+            <div class="drop-zone-icon">📄</div>
+            <p class="drop-title">Drop your <code>.csv</code> file here or <span class="accent-link">browse</span></p>
+            <p class="drop-hint" id="selected-file-label">No file selected • Max 5 MB / 500 rows</p>
+          </div>
+
+          <div class="form-footer">
+            <button type="button" id="batch-submit-btn" class="btn-primary" disabled>
+              <span class="btn-spinner hidden"></span>
+              <span class="btn-text">Run Batch Scoring</span>
+            </button>
+          </div>
+
+          <div id="batch-results-area" class="hidden batch-results"></div>
+        </div>
+
+        <div class="card result-card">
+          <div class="card-header">
+            <div>
+              <h2>Model Benchmarks &amp; Telemetry</h2>
+              <p class="card-sub">5-Fold Stratified Cross-Validation &amp; Holdout Test Evaluation</p>
+            </div>
+          </div>
+          <div id="telemetry-content">
+            <p class="muted-text">Loading model telemetry...</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card history-section hidden" id="history-section">
+      <div class="history-header">
+        <h3>Recent Session Predictions</h3>
+        <button type="button" id="clear-history-btn" class="btn-ghost">Clear</button>
+      </div>
+      <div id="history-list" class="history-list"></div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
